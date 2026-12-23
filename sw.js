@@ -41,6 +41,7 @@ function esPagina(req){
 self.addEventListener('fetch', function(e){
   var req = e.request;
   if(req.method !== 'GET') return;
+  if(new URL(req.url).hostname === 'api.github.com') return;   // datos privados: nunca a la caché
 
   // La página: red primero, caché si no hay red.
   if(esPagina(req)){

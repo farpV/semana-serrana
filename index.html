@@ -29,7 +29,7 @@
   --accent:#1F6B5E; --accent-ink:#FFFFFF; --accent-soft:#DCEAE5;
   --c-trabajo:#3C6491; --c-trayecto:#A9762C; --c-ensayo:#7E5490;
   --c-entreno:#B3453C; --c-estudio:#1F6B5E; --c-comida:#6E8C2E; --c-casa:#6B7370;
-  --ok:#2E7D5B; --warn:#A9762C; --crit:#B3453C; --c-hoy:#B97A2B; --c-fp:#6E5B9E; --c-gastos:#2C7480;
+  --ok:#2E7D5B; --warn:#A9762C; --crit:#B3453C; --c-hoy:#B97A2B; --c-fp:#6E5B9E; --c-gastos:#2C7480; --c-objetivos:#A84B2A;
   --shadow:0 1px 2px rgba(20,26,24,.05), 0 10px 30px -12px rgba(20,40,34,.28);
   --r:18px;
   --sec:#1F6B5E; --on-sec:#FFFFFF;
@@ -45,7 +45,7 @@
     --accent:#4FB09C; --accent-ink:#08211C; --accent-soft:#17322C;
     --c-trabajo:#7FA6D4; --c-trayecto:#D7A55C; --c-ensayo:#B58CC6;
     --c-entreno:#E0786D; --c-estudio:#4FB09C; --c-comida:#A3C25E; --c-casa:#97A29E;
-    --ok:#5BBF93; --warn:#D7A55C; --crit:#E0786D; --on-sec:#0E1412; --c-hoy:#E2AD62; --c-fp:#AC9ADB; --c-gastos:#6CC1CC;
+    --ok:#5BBF93; --warn:#D7A55C; --crit:#E0786D; --on-sec:#0E1412; --c-hoy:#E2AD62; --c-fp:#AC9ADB; --c-gastos:#6CC1CC; --c-objetivos:#EE9A78;
     --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 22px rgba(0,0,0,.28);
     color-scheme:dark;
   }
@@ -56,7 +56,7 @@
   --accent:#4FB09C; --accent-ink:#08211C; --accent-soft:#17322C;
   --c-trabajo:#7FA6D4; --c-trayecto:#D7A55C; --c-ensayo:#B58CC6;
   --c-entreno:#E0786D; --c-estudio:#4FB09C; --c-comida:#A3C25E; --c-casa:#97A29E;
-  --ok:#5BBF93; --warn:#D7A55C; --crit:#E0786D; --on-sec:#0E1412; --c-hoy:#E2AD62; --c-fp:#AC9ADB; --c-gastos:#6CC1CC;
+  --ok:#5BBF93; --warn:#D7A55C; --crit:#E0786D; --on-sec:#0E1412; --c-hoy:#E2AD62; --c-fp:#AC9ADB; --c-gastos:#6CC1CC; --c-objetivos:#EE9A78;
   --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 22px rgba(0,0,0,.28);
   color-scheme:dark;
 }
@@ -86,6 +86,7 @@ input,textarea,select{font:inherit; color:inherit}
 :root[data-sec="estudio"]{--sec:var(--c-fp)}
 :root[data-sec="datos"]{--sec:var(--accent)}
 :root[data-sec="gastos"]{--sec:var(--c-gastos)}
+:root[data-sec="objetivos"]{--sec:var(--c-objetivos)}
 
 .shell{max-width:880px; margin:0 auto; padding-inline:16px; padding-block:0 108px}
 header.top{
@@ -254,6 +255,21 @@ ul.movs .c b{display:block; font-weight:500; font-size:14.5px; overflow-wrap:any
 ul.movs .c small{display:block; font-size:11.5px; color:var(--ink3)}
 ul.movs .e{font-family:var(--mono); font-size:14.5px; font-weight:500; white-space:nowrap; font-variant-numeric:tabular-nums}
 ul.movs li.editor{display:block; padding:6px 0 14px; border-top:0}
+
+/* ---------- objetivos ---------- */
+.obj-c+.obj-c{border-top:1px solid var(--line); margin-top:14px; padding-top:14px}
+.obj-c .cab{display:flex; align-items:flex-start; gap:10px}
+.obj-c .cab .tx{flex:1; min-width:0}
+.obj-c .cab b{display:block; font-size:15px; font-weight:600; overflow-wrap:anywhere}
+.obj-c .cab small{display:block; font-size:12px; color:var(--ink2)}
+.obj-c .cifras{display:flex; justify-content:space-between; gap:10px; margin-top:8px; font-size:13px; color:var(--ink2)}
+.obj-c .cifras b{font-family:var(--mono); font-weight:500; color:var(--ink)}
+.obj-c .nota{font-size:13px; color:var(--ink2); margin-top:8px; overflow-wrap:anywhere}
+.obj-c .avance{display:flex; gap:8px; margin-top:10px}
+.obj-c .avance input{
+  flex:1; min-width:0; background:var(--surface2); border:1px solid var(--line);
+  border-radius:10px; padding:9px 11px; font-size:16px;
+}
 
 /* ---------- anillo del día ---------- */
 .banner .ring{position:absolute; z-index:1; top:14px; right:14px; width:62px; height:62px}
@@ -645,7 +661,7 @@ details.item .acts{display:flex; gap:8px; margin-top:8px; align-items:center; fl
   function base(){
     return {meta:{app:'semana-serrana', version:1}, semanas:{}, estudio:{items:[]},
             medidas:{registros:[]}, repertorio:{marchas:[]},
-            fp:{clases:[], entregas:[], modulos:[]}, gastos:{movs:[]}, config:{}};
+            fp:{clases:[], entregas:[], modulos:[]}, gastos:{movs:[]}, objetivos:{lista:[], condiciones:''}, config:{}};
   }
   var store = base(), storageOk = true;
 
@@ -663,6 +679,7 @@ details.item .acts{display:flex; gap:8px; margin-top:8px; align-items:center; fl
             repertorio: p.repertorio || {marchas:[]},
             fp: p.fp || {clases:[], entregas:[], modulos:[]},
             gastos: p.gastos || {movs:[]},
+            objetivos: p.objetivos || {lista:[], condiciones:''},
             config: p.config || {}
           };
         }
@@ -673,6 +690,7 @@ details.item .acts{display:flex; gap:8px; margin-top:8px; align-items:center; fl
     try{
       store.meta.guardado = new Date().toISOString();
       localStorage.setItem(KEY, JSON.stringify(store));
+      programaSync();
     }catch(e){
       storageOk = false;
       toast('Este navegador no deja guardar datos (modo privado o almacenamiento lleno)');
@@ -683,6 +701,7 @@ details.item .acts{display:flex; gap:8px; margin-top:8px; align-items:center; fl
                edit:false, editando:null, nuevoEn:null, mes:null, diaSel:null,
                mesFp:null, diaFp:null, editandoEntrega:null, nuevaEntrega:false, personaliza:false,
                mesGasto:null, nuevoGasto:false, editandoGasto:null,
+               nuevoObj:false, editandoObj:null,
                monday:mondayOf(new Date())};
 
   /* ============ fechas ============ */
@@ -885,6 +904,7 @@ details.item .acts{display:flex; gap:8px; margin-top:8px; align-items:center; fl
     {k:'hoy',     n:'Hoy',     c:'var(--c-hoy)'},
     {k:'agenda',  n:'Agenda',  c:'var(--c-trabajo)', sub:[['semana','Semana'],['mes','Mes']], est:'subAgenda'},
     {k:'entreno', n:'Entreno', c:'var(--c-entreno)', sub:[['semana','Semana'],['medidas','Medidas'],['mensual','Mensual']], est:'subEntreno'},
+    {k:'objetivos', n:'Objetivos', c:'var(--c-objetivos)'},
     {k:'comida',  n:'Comida',  c:'var(--c-comida)',  sub:[['menu','Menú'],['compra','Lista de la compra']], est:'sub'},
     {k:'banda',   n:'Banda',   c:'var(--c-ensayo)'},
     {k:'estudio', n:'Estudio', c:'var(--c-fp)',      sub:[['entregas','Entregas'],['calendario','Calendario'],['clases','Clases y audio']], est:'subEstudio'},
@@ -892,6 +912,7 @@ details.item .acts{display:flex; gap:8px; margin-top:8px; align-items:center; fl
     {k:'datos',   n:'Datos y copias', c:'var(--accent)'}
   ];
   ICONS.gastos = '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M16.5 14.5h1.5"/><path d="M6 6V5a1.5 1.5 0 011.5-1.5h9A1.5 1.5 0 0118 5v1"/>';
+  ICONS.objetivos = '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.8"/><circle cx="12" cy="12" r="1.2"/>';
   ICONS.datos = '<path d="M4 7.5c0-1.4 3.6-2.5 8-2.5s8 1.1 8 2.5S16.4 10 12 10 4 8.9 4 7.5z"/><path d="M4 7.5v9c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-9"/><path d="M4 12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5"/>';
   function seccion(k){ return SECCIONES.filter(function(x){ return x.k === k })[0] || SECCIONES[0] }
   function icono(k){ return '<svg viewBox="0 0 24 24" aria-hidden="true">'+ICONS[k]+'</svg>' }
@@ -907,10 +928,10 @@ details.item .acts{display:flex; gap:8px; margin-top:8px; align-items:center; fl
     document.getElementById('weeklabel').innerHTML =
       (first.getMonth() === last.getMonth() ? first.getDate() : corto(first)) + ' – ' + corto(last) +
       '<small>' + (isCurrentWeek() ? 'esta semana' : (state.monday > new Date() ? 'más adelante' : 'ya pasó')) + '</small>';
-    document.getElementById('weekbar').hidden = (state.tab === 'datos' || state.tab === 'estudio' || state.tab === 'gastos');
+    document.getElementById('weekbar').hidden = (state.tab === 'datos' || state.tab === 'estudio' || state.tab === 'gastos' || state.tab === 'objetivos');
     document.getElementById('fab').hidden = (state.tab === 'datos');
 
-    var views = {hoy:viewHoy, agenda:viewAgenda, entreno:viewEntreno, comida:viewComida, banda:viewBanda, estudio:viewEstudio, gastos:viewGastos, datos:viewDatos};
+    var views = {hoy:viewHoy, agenda:viewAgenda, entreno:viewEntreno, comida:viewComida, banda:viewBanda, estudio:viewEstudio, gastos:viewGastos, objetivos:viewObjetivos, datos:viewDatos};
     var v = document.getElementById('view');
     v.innerHTML = '';
     v.appendChild(views[state.tab]());
@@ -955,6 +976,10 @@ details.item .acts{display:flex; gap:8px; margin-top:8px; align-items:center; fl
       if(!sig) return 'nada pendiente';
       var dd = diasHasta(sig.fecha);
       return tipoFp(sig.tipo).n + ' ' + (dd === 0 ? 'hoy' : (dd === 1 ? 'mañana' : 'en ' + dd + ' días')) + ': ' + sig.titulo;
+    }
+    if(k === 'objetivos'){
+      var oa = objetivos().filter(function(o){ return o.estado === 'activo' });
+      return oa.length ? oa.length + (oa.length === 1 ? ' activo: ' : ' activos · ') + oa[0].titulo : 'ninguno marcado';
     }
     if(k === 'gastos'){
       var gm = gastosDeMes(claveMes(new Date()));
@@ -1182,6 +1207,7 @@ details.item .acts{display:flex; gap:8px; margin-top:8px; align-items:center; fl
     {k:'entregas', n:'Entregas que vienen'},
     {k:'comidas',  n:'Comidas de hoy'},
     {k:'entreno',  n:'Entreno de hoy'},
+    {k:'objetivos', n:'Objetivos'},
     {k:'gastos',   n:'Gastos del mes'}
   ];
   function confInicio(){
@@ -1328,6 +1354,17 @@ details.item .acts{display:flex; gap:8px; margin-top:8px; align-items:center; fl
         c4.body.innerHTML = '<div class="muted small">Sin menú para este día. El menú de la semana se prepara el lunes.</div>';
       }
       return c4;
+    }
+    if(k === 'objetivos'){
+      var act = ordenaObj(objetivos().filter(function(o){ return o.estado === 'activo' }));
+      var c7 = card('Objetivos', act.length ? act.length + (act.length === 1 ? ' activo' : ' activos') : 'ninguno');
+      if(act.length) act.slice(0, 3).forEach(function(o){ c7.body.appendChild(fichaObj(o, false)) });
+      else c7.body.innerHTML = '<div class="muted small">Marca el primero y los entrenos se ajustarán a él.</div>';
+      var b7 = document.createElement('button');
+      b7.className = 'btn'; b7.style.marginTop = '12px'; b7.textContent = act.length ? 'Ver objetivos' : '+ Añadir objetivo';
+      b7.addEventListener('click', function(){ state.nuevoObj = !act.length; state.editandoObj = null; go('objetivos') });
+      c7.body.appendChild(b7);
+      return c7;
     }
     if(k === 'gastos'){
       var gm = gastosDeMes(claveMes(new Date()));
@@ -2806,6 +2843,414 @@ details.item .acts{display:flex; gap:8px; margin-top:8px; align-items:center; fl
   }
 
   /* ============ DATOS: exportar / importar ============ */
+  /* ============ OBJETIVOS ============
+     Cada objetivo se mide de una forma ("mide"):
+       manual   un número que apuntas tú (kg en sentadilla, minutos en 5 km…)
+       medida   sale solo de Entreno › Medidas ("campo": peso, grasa, cintura…)
+       sesiones entrenos hechos por semana, sale solo de Entreno › Semana
+       hito     sin número: conseguido o no
+     "mod" es la fecha del último cambio: al combinar copias gana la más reciente. */
+  var AREAS_OBJ = {entreno:'Entreno', cuerpo:'Cuerpo', alimentacion:'Alimentación', estudio:'Estudio', banda:'Banda', habito:'Hábito'};
+  var MIDE_OBJ = {manual:'Un número que apunto yo', medida:'Una medida corporal', sesiones:'Entrenos por semana', hito:'Conseguido o no'};
+  var ESTADOS_OBJ = {activo:'Activo', pausado:'En pausa', conseguido:'Conseguido'};
+  var UNIDAD_MEDIDA = {peso:'kg', grasa:'%', musculo:'%'};
+
+  function datosObj(){
+    if(!store.objetivos) store.objetivos = {lista:[], condiciones:''};
+    if(!store.objetivos.lista) store.objetivos.lista = [];
+    return store.objetivos;
+  }
+  function objetivos(){ return datosObj().lista }
+  function cambiaObj(id, fn){
+    var o = objetivos().filter(function(x){ return x.id === id })[0];
+    if(!o) return;
+    fn(o); o.mod = new Date().toISOString(); persist();
+  }
+  function ordenaObj(l){
+    return l.slice().sort(function(a, b){
+      if(!!a.principal !== !!b.principal) return a.principal ? -1 : 1;
+      var fa = a.fecha || '9999', fb = b.fecha || '9999';
+      return fa < fb ? -1 : (fa > fb ? 1 : 0);
+    });
+  }
+  function ultimaMedida(campo){
+    var l = medidas().filter(function(r){ return num(r[campo]) != null })
+      .sort(function(a, b){ return a.fecha < b.fecha ? -1 : 1 });
+    return l.length ? num(l[l.length-1][campo]) : null;
+  }
+  function sesionesHechas(lunes){
+    var w = store.semanas[lunes];
+    return ((w && w.entreno && w.entreno.sesiones) || []).filter(function(x){ return x.hecho }).length;
+  }
+  function unidadObj(o){
+    if(o.mide === 'medida') return UNIDAD_MEDIDA[o.campo] || 'cm';
+    if(o.mide === 'sesiones') return 'por semana';
+    return o.unidad || '';
+  }
+  function progresoObj(o){   // {actual, pct}; null cuando falta el dato
+    if(o.mide === 'hito') return {actual:null, pct: o.estado === 'conseguido' ? 1 : null};
+    var meta = num(o.meta), ini = num(o.inicio), act;
+    if(o.mide === 'sesiones'){ act = sesionesHechas(iso(mondayOf(new Date()))); ini = 0 }
+    else if(o.mide === 'medida') act = ultimaMedida(o.campo);
+    else { var rs = o.registros || []; act = rs.length ? num(rs[rs.length-1].valor) : ini }
+    var pct = null;
+    if(act != null && meta != null && ini != null)
+      pct = meta === ini ? (act === meta ? 1 : 0) : Math.max(0, Math.min(1, (act - ini) / (meta - ini)));
+    return {actual:act, pct:pct};
+  }
+  function cifra(n){ return n == null ? '—' : String(Math.round(n * 100) / 100).replace('.', ',') }
+  function plazoObj(o){
+    if(!o.fecha) return 'sin fecha';
+    var dd = diasHasta(o.fecha), f = cortoFecha(o.fecha) + ' ' + o.fecha.slice(0,4);
+    if(o.estado !== 'activo') return f;
+    return f + (dd < 0 ? ' · fecha pasada' : (dd === 0 ? ' · hoy' : (dd === 1 ? ' · mañana' : ' · quedan ' + dd + ' días')));
+  }
+
+  function fichaObj(o, acciones){
+    var p = progresoObj(o), u = unidadObj(o);
+    var el = document.createElement('div'); el.className = 'obj-c';
+    el.innerHTML = '<div class="cab"><span class="tx"><b>'+esc(o.titulo)+'</b><small>'+
+      (o.principal ? 'Principal · ' : '')+esc(AREAS_OBJ[o.area] || 'Entreno')+' · '+esc(plazoObj(o))+'</small></span></div>'+
+      (o.mide === 'hito' ? '' :
+        '<div class="cifras"><span>Ahora <b>'+cifra(p.actual)+'</b></span><span>Meta <b>'+cifra(num(o.meta))+' '+esc(u)+'</b></span></div>'+
+        '<div class="meter" role="progressbar" aria-label="Avance de '+esc(o.titulo)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round((p.pct||0)*100)+'"><i style="width:'+Math.round((p.pct||0)*100)+'%"></i></div>')+
+      (acciones && o.nota ? '<div class="nota">'+esc(o.nota)+'</div>' : '');
+    if(!acciones) return el;
+
+    if(o.mide === 'manual' && o.estado === 'activo'){
+      var f = document.createElement('form'); f.className = 'avance';
+      f.innerHTML = '<input type="text" inputmode="decimal" name="v" autocomplete="off" placeholder="Valor de hoy'+(u ? ' ('+esc(u)+')' : '')+'" aria-label="Valor de hoy de '+esc(o.titulo)+'"><button class="btn" type="submit">Apuntar</button>';
+      f.addEventListener('submit', function(ev){
+        ev.preventDefault();
+        var v = num(f.v.value);
+        if(v == null){ toast('Escribe un número'); return }
+        var hoy = iso(new Date());
+        cambiaObj(o.id, function(x){
+          x.registros = (x.registros || []).filter(function(y){ return y.fecha !== hoy }).concat([{fecha:hoy, valor:v}]);
+        });
+        toast('Avance apuntado'); render();
+      });
+      el.appendChild(f);
+    } else if(o.mide === 'medida' && o.estado === 'activo'){
+      el.appendChild(h('<div class="hint" style="margin-top:6px">Se actualiza con lo que apuntes en Entreno › Medidas.</div>').firstChild);
+    } else if(o.mide === 'sesiones' && o.estado === 'activo'){
+      el.appendChild(h('<div class="hint" style="margin-top:6px">Cuenta las sesiones marcadas como hechas esta semana.</div>').firstChild);
+    }
+    if((o.registros || []).length >= 2 && o.mide === 'manual'){
+      el.appendChild(lineChart(o.registros.map(function(r){ return {y:num(r.valor), etiqueta:cortoFecha(r.fecha)} }), 'Evolución', u, 1));
+    }
+    var row = document.createElement('div'); row.className = 'btnrow';
+    function boton(txt, fn){
+      var b = document.createElement('button'); b.className = 'btn'; b.textContent = txt;
+      b.addEventListener('click', fn); row.appendChild(b);
+    }
+    function estado(e){ return function(){ cambiaObj(o.id, function(x){ x.estado = e }); render() } }
+    if(o.estado === 'activo'){ boton('Conseguido', estado('conseguido')); boton('Pausar', estado('pausado')) }
+    else boton('Reactivar', estado('activo'));
+    boton('Editar', function(){ state.editandoObj = o.id; state.nuevoObj = false; render() });
+    el.appendChild(row);
+    return el;
+  }
+
+  function formObj(o, alTerminar){
+    var form = document.createElement('form'); form.className = 'newblock';
+    var x = o || {area:'entreno', mide:'manual', campo:'peso'};
+    function ops(m, sel){ return Object.keys(m).map(function(k){
+      return '<option value="'+k+'"'+(k === sel ? ' selected' : '')+'>'+esc(m[k])+'</option>' }).join('') }
+    var campos = {}; CAMPOS_MEDIDA.forEach(function(c){ campos[c[0]] = c[1] });
+    function val(v){ return esc(v == null ? '' : String(v).replace('.', ',')) }
+    form.innerHTML =
+      '<label class="wide">Objetivo<input type="text" name="titulo" value="'+esc(x.titulo || '')+'" placeholder="Correr 5 km sin parar" required></label>'+
+      '<label>Área<select name="area">'+ops(AREAS_OBJ, x.area)+'</select></label>'+
+      '<label>Fecha límite<input type="date" name="fecha" value="'+esc(x.fecha || '')+'"></label>'+
+      '<label class="wide">Cómo se mide<select name="mide">'+ops(MIDE_OBJ, x.mide)+'</select></label>'+
+      '<label class="wide" data-de="medida">Medida<select name="campo">'+ops(campos, x.campo)+'</select></label>'+
+      '<label data-de="manual medida">Punto de partida<input type="text" inputmode="decimal" name="inicio" value="'+val(x.inicio)+'"></label>'+
+      '<label data-de="manual medida sesiones">Meta<input type="text" inputmode="decimal" name="meta" value="'+val(x.meta)+'"></label>'+
+      '<label class="wide" data-de="manual">Unidad<input type="text" name="unidad" value="'+esc(x.unidad || '')+'" placeholder="kg, km, min…"></label>'+
+      '<label class="wide">Nota<input type="text" name="nota" value="'+esc(x.nota || '')+'" placeholder="Por qué lo quieres, qué te frena…"></label>'+
+      '<label class="wide" style="flex-direction:row; align-items:center; gap:8px; font-size:13.5px; text-transform:none; letter-spacing:normal; color:var(--ink2)"><input type="checkbox" name="principal"'+(x.principal ? ' checked' : '')+'>Es el principal: manda si dos objetivos chocan</label>'+
+      '<div class="acciones"><button class="btn primary" type="submit">'+(o ? 'Guardar cambios' : 'Añadir')+'</button>'+
+      (o ? '<button class="btn danger" type="button" data-act="borrar">Borrar</button>' : '')+
+      '<button class="btn" type="button" data-act="cancelar">Cancelar</button></div>';
+    function pinta(){
+      form.querySelectorAll('[data-de]').forEach(function(l){
+        l.hidden = l.dataset.de.split(' ').indexOf(form.mide.value) < 0;
+      });
+    }
+    function partida(){
+      if(form.mide.value !== 'medida' || o) return;
+      var m = ultimaMedida(form.campo.value);
+      form.inicio.value = m == null ? '' : cifra(m);
+    }
+    form.mide.addEventListener('change', function(){ pinta(); partida() });
+    form.campo.addEventListener('change', partida);
+    pinta();
+    form.addEventListener('submit', function(ev){
+      ev.preventDefault();
+      var t = form.titulo.value.trim(), mide = form.mide.value;
+      if(!t){ toast('Escribe el objetivo'); return }
+      var meta = num(form.meta.value), ini = num(form.inicio.value);
+      if(mide !== 'hito' && meta == null){ toast('Pon la meta en número'); return }
+      if((mide === 'manual' || mide === 'medida') && ini == null){ toast('Pon de dónde partes'); return }
+      var id = o ? o.id : uid();
+      if(!o) objetivos().push({id:id, estado:'activo', creado:iso(new Date()), registros:[]});
+      if(form.principal.checked) objetivos().forEach(function(y){
+        if(y.id !== id && y.principal) cambiaObj(y.id, function(z){ delete z.principal });
+      });
+      cambiaObj(id, function(y){
+        ['campo','inicio','meta','unidad','fecha','nota','principal'].forEach(function(k){ delete y[k] });
+        y.titulo = t; y.area = form.area.value; y.mide = mide;
+        if(mide === 'medida') y.campo = form.campo.value;
+        if(mide === 'manual' || mide === 'medida') y.inicio = ini;
+        if(mide !== 'hito') y.meta = meta;
+        if(mide === 'manual' && form.unidad.value.trim()) y.unidad = form.unidad.value.trim();
+        if(form.fecha.value) y.fecha = form.fecha.value;
+        if(form.nota.value.trim()) y.nota = form.nota.value.trim();
+        if(form.principal.checked) y.principal = true;
+      });
+      toast(o ? 'Objetivo actualizado' : 'Objetivo añadido');
+      alTerminar();
+    });
+    form.querySelector('[data-act="cancelar"]').addEventListener('click', alTerminar);
+    var del = form.querySelector('[data-act="borrar"]');
+    if(del) del.addEventListener('click', function(){
+      if(!window.confirm('¿Borrar «'+o.titulo+'» y su historial?')) return;
+      datosObj().lista = objetivos().filter(function(y){ return y.id !== o.id });
+      persist(); alTerminar();
+    });
+    return form;
+  }
+
+  function combinaObjetivos(inc){
+    var mios = objetivos();
+    (inc.lista || []).forEach(function(n){
+      if(!n || !n.titulo) return;
+      if(!n.id) n.id = uid();
+      if(!ESTADOS_OBJ[n.estado]) n.estado = 'activo';
+      if(!MIDE_OBJ[n.mide]) n.mide = num(n.meta) == null ? 'hito' : 'manual';
+      var i = -1;
+      mios.forEach(function(y, j){ if(y.id === n.id) i = j });
+      if(i < 0){ mios.push(n); return }
+      var gana = (n.mod || '') > (mios[i].mod || '') ? n : mios[i], pierde = gana === n ? mios[i] : n;
+      var por = {};   // el historial se une: ningún avance apuntado se pierde
+      (pierde.registros || []).concat(gana.registros || []).forEach(function(r){ por[r.fecha] = r });
+      gana.registros = Object.keys(por).sort().map(function(f){ return por[f] });
+      mios[i] = gana;
+    });
+    var x = datosObj();
+    if(inc.condiciones && (!x.condiciones || (inc.condicionesMod || '') > (x.condicionesMod || ''))){
+      x.condiciones = inc.condiciones; x.condicionesMod = inc.condicionesMod;
+    }
+  }
+
+  /* Lo que lee Claude para ajustar los entrenos: objetivos, medidas y las cuatro
+     últimas semanas de entreno. Nada de agenda, gastos, estudio ni banda. */
+  function paraClaude(){
+    var lunes = mondayOf(new Date()), sem = {}, prog = {};
+    for(var i = -3; i <= 1; i++){
+      var k = iso(addDays(lunes, i * 7)), w = store.semanas[k];
+      if(w && w.entreno) sem[k] = {entreno: w.entreno};
+    }
+    objetivos().forEach(function(o){ prog[o.id] = progresoObj(o) });
+    return {meta:{app:'semana-serrana', version:1}, tipo:'para-claude', generado:new Date().toISOString(),
+            objetivos:datosObj(), progreso:prog, medidas:{registros:medidas().slice(-12)}, semanas:sem};
+  }
+  function copiaParaClaude(){
+    var txt = JSON.stringify(paraClaude());
+    function aMano(){
+      var ta = document.createElement('textarea');
+      ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try{ ok = document.execCommand('copy') }catch(e){}
+      document.body.removeChild(ta);
+      toast(ok ? 'Copiado: pégalo en el chat con Claude' : 'Este navegador no deja copiar');
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(txt).then(function(){ toast('Copiado: pégalo en el chat con Claude') }, aMano);
+    else aMano();
+  }
+
+  /* ---------- envío automático a un repositorio privado de GitHub ----------
+     Solo sube lo que devuelve paraClaude(). La clave se guarda aparte de los datos,
+     así que nunca sale en una copia exportada. */
+  var KEY_SYNC = 'semana-serrana.sync', FICHERO_SYNC = 'objetivos.json';
+  var tSync, subiendo = false, otraVez = false;
+  function confSync(){ try{ return JSON.parse(localStorage.getItem(KEY_SYNC)) || null }catch(e){ return null } }
+  function guardaSync(c){
+    try{ if(c) localStorage.setItem(KEY_SYNC, JSON.stringify(c)); else localStorage.removeItem(KEY_SYNC) }catch(e){}
+  }
+  function huellaSync(){ var x = paraClaude(); delete x.generado; return JSON.stringify(x) }
+  function a64(txt){
+    var b = new TextEncoder().encode(txt), s = '';
+    for(var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return btoa(s);
+  }
+  function de64(b64){
+    var s = atob(String(b64).replace(/\s/g, '')), b = new Uint8Array(s.length);
+    for(var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+    return new TextDecoder().decode(b);
+  }
+  function apiSync(c, ruta, opc){
+    opc = opc || {};
+    opc.cache = 'no-store';
+    opc.headers = {'Authorization':'Bearer ' + c.clave, 'Content-Type':'application/json'};
+    return fetch('https://api.github.com/repos/' + c.repo + ruta, opc);
+  }
+  function falloSync(st){
+    if(st === 401) return 'La clave no vale o ha caducado: crea otra y vuelve a conectar';
+    if(st === 403) return 'La clave no tiene permiso de escritura en Contents';
+    if(st === 404) return 'La clave no llega a ese repositorio';
+    return 'GitHub respondió con el error ' + st;
+  }
+  function leeRemoto(c){   // {sha, datos}; vacío si el archivo aún no existe
+    return apiSync(c, '/contents/' + FICHERO_SYNC + '?t=' + Date.now()).then(function(r){
+      if(r.status === 404) return {};
+      if(!r.ok) throw new Error(falloSync(r.status));
+      return r.json().then(function(j){
+        var x = null; try{ x = JSON.parse(de64(j.content)) }catch(e){}
+        return {sha:j.sha, datos:x};
+      });
+    });
+  }
+  function sube(c, intento){
+    return leeRemoto(c).then(function(rem){
+      // móvil nuevo: recupera lo que había en vez de pisarlo con una lista vacía
+      if(!c.huella && rem.datos && rem.datos.objetivos) combinaObjetivos(rem.datos.objetivos);
+      var huella = huellaSync();
+      var cuerpo = {message:'Objetivos ' + iso(new Date()), content:a64(JSON.stringify(paraClaude(), null, 2))};
+      if(rem.sha) cuerpo.sha = rem.sha;
+      return apiSync(c, '/contents/' + FICHERO_SYNC, {method:'PUT', body:JSON.stringify(cuerpo)}).then(function(r){
+        if(r.status === 409 && !intento) return sube(c, 1);
+        if(!r.ok) throw new Error(falloSync(r.status));
+        return huella;
+      });
+    });
+  }
+  function sincroniza(){
+    clearTimeout(tSync);
+    var c = confSync();
+    if(!c) return Promise.resolve();
+    if(subiendo){ otraVez = true; return Promise.resolve() }
+    if(c.huella === huellaSync() && !c.error) return Promise.resolve();
+    subiendo = true;
+    return sube(c).then(function(huella){
+      return {huella:huella, ultimo:new Date().toISOString(), error:''};
+    }, function(e){
+      return {error: e instanceof TypeError ? 'Sin conexión: se enviará cuando vuelva' : e.message};
+    }).then(function(res){
+      subiendo = false;
+      var ahora = confSync();
+      if(ahora && ahora.clave === c.clave && ahora.repo === c.repo){   // sigue conectado
+        Object.keys(res).forEach(function(k){ ahora[k] = res[k] });
+        guardaSync(ahora);
+        if(res.huella && !c.huella) persist();
+      }
+      pintaSync();
+      if(otraVez){ otraVez = false; return sincroniza() }
+    });
+  }
+  function programaSync(){
+    if(!confSync()) return;
+    clearTimeout(tSync); tSync = setTimeout(sincroniza, 3000);
+  }
+  function pintaSync(){
+    var el = document.getElementById('sync-estado'), c = confSync();
+    if(!el || !c) return;
+    el.textContent = c.error || (c.ultimo ? 'Último envío: ' + new Date(c.ultimo).toLocaleString('es-ES', {dateStyle:'short', timeStyle:'short'}) : 'Enviando…');
+    el.style.color = c.error ? 'var(--crit)' : '';
+  }
+  function cardSync(){
+    var c = confSync(), k = card('Acceso de Claude', c ? 'conectado' : 'sin conectar');
+    var row = document.createElement('div'); row.className = 'btnrow';
+    function boton(txt, fn){
+      var b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = txt;
+      b.addEventListener('click', fn); row.appendChild(b);
+    }
+    if(c){
+      k.body.innerHTML = '<p class="small muted" style="margin:0">Tus objetivos, condiciones, medidas y entrenos recientes se envían solos a <b>'+esc(c.repo)+'</b> cuando cambian.</p><div class="hint" id="sync-estado" role="status"></div>';
+      boton('Enviar ahora', function(){
+        var x = confSync(); if(!x) return;
+        delete x.ultimo; x.error = ''; x.huella = x.huella ? '-' : ''; guardaSync(x); pintaSync(); sincroniza();
+      });
+      boton('Desconectar', function(){
+        if(!window.confirm('Dejará de enviarse. Lo ya enviado sigue en GitHub. ¿Desconectar?')) return;
+        guardaSync(null); render();
+      });
+      setTimeout(pintaSync, 0);
+    } else {
+      k.body.innerHTML = '<p class="small muted" style="margin:0 0 4px">Envía objetivos, condiciones, medidas y entrenos recientes a un repositorio privado tuyo. No incluye agenda, menú, gastos ni estudio.</p>';
+      var f = document.createElement('form'); f.className = 'newblock';
+      f.innerHTML = '<label class="wide">Repositorio privado<input type="text" name="repo" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="usuario/repositorio" required></label>'+
+        '<label class="wide">Clave de GitHub<input type="password" name="clave" autocomplete="off" placeholder="github_pat_…" required></label>'+
+        '<div class="acciones"><button class="btn primary" type="submit">Conectar</button></div>';
+      f.addEventListener('submit', function(ev){
+        ev.preventDefault();
+        var n = {repo:f.repo.value.trim().replace(/^https:\/\/github\.com\//, '').replace(/\/+$/, ''), clave:f.clave.value.trim()};
+        if(!/^[\w.-]+\/[\w.-]+$/.test(n.repo)){ toast('Escríbelo como usuario/repositorio'); return }
+        apiSync(n, '').then(function(r){
+          if(!r.ok) throw new Error(falloSync(r.status));
+          return r.json();
+        }).then(function(j){
+          if(!j.private) throw new Error('Ese repositorio es público: usa uno privado');
+          guardaSync(n); render(); return sincroniza().then(render);
+        }).catch(function(e){ toast(e instanceof TypeError ? 'Sin conexión con GitHub' : e.message) });
+      });
+      k.body.appendChild(f);
+    }
+    boton('Copiar para Claude', copiaParaClaude);
+    k.body.appendChild(row);
+    return k;
+  }
+
+  function viewObjetivos(){
+    var s = stack(), l = objetivos();
+    var act = ordenaObj(l.filter(function(o){ return o.estado === 'activo' }));
+    var hechos = l.filter(function(o){ return o.estado === 'conseguido' }).length;
+    s.appendChild(banner({img:'hoy', alt:'Amanecer sobre la serranía', title:'Objetivos', eyebrow:'Lo que quieres conseguir',
+      sub: l.length ? act.length + (act.length === 1 ? ' activo' : ' activos') + ' · ' + hechos + (hechos === 1 ? ' conseguido' : ' conseguidos') : 'Aún no has marcado ninguno'}));
+
+    function cierra(){ state.nuevoObj = false; state.editandoObj = null; render() }
+    if(state.nuevoObj){
+      var cn = card('Nuevo objetivo'); cn.body.appendChild(formObj(null, cierra)); s.appendChild(cn);
+    } else {
+      var add = document.createElement('button');
+      add.className = 'btn primary addgasto';
+      add.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Añadir objetivo';
+      add.addEventListener('click', function(){ state.nuevoObj = true; state.editandoObj = null; render() });
+      s.appendChild(add);
+    }
+    [['activo','Activos'],['pausado','En pausa'],['conseguido','Conseguidos']].forEach(function(e){
+      var g = e[0] === 'activo' ? act : ordenaObj(l.filter(function(o){ return o.estado === e[0] }));
+      if(!g.length) return;
+      var c = card(e[1], String(g.length));
+      g.forEach(function(o){
+        if(state.editandoObj === o.id){
+          var w = document.createElement('div'); w.className = 'obj-c';
+          w.appendChild(formObj(o, cierra)); c.body.appendChild(w);
+        } else c.body.appendChild(fichaObj(o, true));
+      });
+      s.appendChild(c);
+    });
+
+    var cc = card('Condiciones para los entrenos');
+    var ta = document.createElement('textarea');
+    ta.className = 'feel'; ta.style.marginTop = '0';
+    ta.setAttribute('aria-label', 'Condiciones para los entrenos');
+    ta.placeholder = 'Días y tiempo que tienes, material o gimnasio, molestias, ejercicios que no quieres…';
+    ta.value = datosObj().condiciones || '';
+    ta.addEventListener('change', function(){
+      var x = datosObj(); x.condiciones = ta.value.trim(); x.condicionesMod = new Date().toISOString();
+      persist(); toast('Guardado');
+    });
+    cc.body.appendChild(ta);
+    s.appendChild(cc);
+
+    s.appendChild(cardSync());
+    return s;
+  }
+
   function countWeeks(){ return Object.keys(store.semanas || {}).length }
   function storeBytes(){ try{ return new Blob([JSON.stringify(store)]).size }catch(e){ return 0 } }
 
@@ -2813,7 +3258,7 @@ details.item .acts{display:flex; gap:8px; margin-top:8px; align-items:center; fl
     var s = stack();
     var c = card('Tus datos', 'solo en este dispositivo');
     c.body.innerHTML =
-      '<p class="small muted" style="margin:0 0 10px">Todo lo que ves en la app se guarda en el almacenamiento de este navegador. No sale a ningún servidor, así que nadie que abra la dirección web ve tus datos. El precio: si borras los datos del navegador o cambias de móvil, se pierden. Exporta de vez en cuando.</p>';
+      '<p class="small muted" style="margin:0 0 10px">Todo lo que ves en la app se guarda en el almacenamiento de este navegador. No está en ningún servidor, así que nadie que abra la dirección web ve tus datos. La excepción es «Acceso de Claude», en Objetivos: si lo conectas, envía esa parte a tu repositorio privado. El precio: si borras los datos del navegador o cambias de móvil, se pierden. Exporta de vez en cuando.</p>';
     var kv = document.createElement('ul'); kv.className='kv';
     kv.innerHTML =
       '<li><span>Semanas guardadas</span><span class="v">'+countWeeks()+'</span></li>'+
@@ -2822,6 +3267,7 @@ details.item .acts{display:flex; gap:8px; margin-top:8px; align-items:center; fl
       '<li><span>Marchas en el repertorio</span><span class="v">'+marchas().length+'</span></li>'+
       '<li><span>Entregas de la FP</span><span class="v">'+fp().entregas.length+'</span></li>'+
       '<li><span>Gastos apuntados</span><span class="v">'+movsGasto().length+'</span></li>'+
+      '<li><span>Objetivos</span><span class="v">'+objetivos().length+'</span></li>'+
       '<li><span>Tamaño</span><span class="v">'+(storeBytes()/1024).toFixed(1)+' KB</span></li>'+
       '<li><span>Último guardado</span><span class="v">'+(store.meta && store.meta.guardado ? new Date(store.meta.guardado).toLocaleString('es-ES') : '—')+'</span></li>'+
       '<li><span>Almacenamiento</span><span class="v">'+(storageOk ? 'disponible' : 'bloqueado')+'</span></li>';
@@ -2897,10 +3343,11 @@ details.item .acts{display:flex; gap:8px; margin-top:8px; align-items:center; fl
       var inc;
       try{ inc = JSON.parse(String(r.result)) }
       catch(e){ toast('Ese archivo no es una copia válida'); return }
-      if(!inc || typeof inc !== 'object' || (!inc.semanas && !inc.estudio && !inc.fp && !inc.gastos)){
+      if(!inc || typeof inc !== 'object' || (!inc.semanas && !inc.estudio && !inc.fp && !inc.gastos && !inc.objetivos)){
         toast('Ese archivo no parece una copia de tu agenda'); return;
       }
       if(importMode === 'replace'){
+        if(inc.tipo === 'para-claude'){ toast('Ese archivo solo lleva objetivos y entrenos: usa «Importar y combinar»'); return }
         if(!window.confirm('Se reemplaza todo lo de este dispositivo por el contenido del archivo. ¿Seguir?')) return;
         store = {
           meta: inc.meta || {app:'semana-serrana', version:1},
@@ -2910,6 +3357,7 @@ details.item .acts{display:flex; gap:8px; margin-top:8px; align-items:center; fl
           repertorio: inc.repertorio || {marchas:[]},
           fp: inc.fp || {clases:[], entregas:[], modulos:[]},
           gastos: inc.gastos || {movs:[]},
+          objetivos: inc.objetivos || {lista:[], condiciones:''},
           config: inc.config || {}
         };
         persist();
@@ -2983,6 +3431,7 @@ details.item .acts{display:flex; gap:8px; margin-top:8px; align-items:center; fl
           });
           store.gastos = {movs: gs};
         }
+        if(inc.objetivos) combinaObjetivos(inc.objetivos);
         if(inc.config) Object.keys(inc.config).forEach(function(k){ store.config[k] = inc.config[k] });
         persist();
         toast('Importado: ' + nw + ' semana' + (nw===1?'':'s'));
@@ -3360,6 +3809,8 @@ details.item .acts{display:flex; gap:8px; margin-top:8px; align-items:center; fl
 
   loadStore();
   render();
+  sincroniza();
+  window.addEventListener('online', sincroniza);
   if(!storageOk) toast('Este navegador no deja guardar datos: lo que toques no se conservará');
 
   if('serviceWorker' in navigator){
