@@ -376,6 +376,7 @@ table.sets input:hover{border-color:var(--ink3)}
 .ex{padding:11px 0; border-top:1px solid var(--line)}
 .ex:first-of-type{border-top:0}
 .ex h3{font-size:14px; font-weight:600; font-family:var(--body)}
+.ex .muneco{display:block; width:100%; max-width:380px; height:auto; margin:8px 0; border-radius:12px}
 .ex .obj{font-size:12px; color:var(--ink3); font-family:var(--mono)}
 textarea.feel{
   width:100%; margin-top:10px; min-height:62px; resize:vertical;
@@ -1724,6 +1725,15 @@ details.item .acts{display:flex; gap:8px; margin-top:8px; align-items:center; fl
       (ses.ejercicios||[]).forEach(function(ex, xi){
         var wrap = document.createElement('div'); wrap.className='ex';
         wrap.innerHTML = '<h3>'+esc(ex.nombre)+'</h3>'+(ex.objetivo?'<div class="obj">'+esc(ex.objetivo)+'</div>':'');
+        // el dibujo es el que indique "figura" en el plan: un archivo de img/ejercicios
+        if(/^[a-z0-9-]+\.svg$/.test(ex.figura || '')){
+          var mu = document.createElement('img');
+          mu.className = 'muneco'; mu.decoding = 'async';
+          mu.alt = 'Dibujo de cómo se hace: ' + ex.nombre;
+          mu.addEventListener('error', function(){ mu.remove() });
+          mu.src = 'img/ejercicios/' + ex.figura;
+          wrap.appendChild(mu);
+        }
         var t = document.createElement('table'); t.className='sets';
         t.innerHTML = '<thead><tr><th></th><th>kg</th><th>reps</th><th>RPE</th></tr></thead>';
         var tb = document.createElement('tbody');
