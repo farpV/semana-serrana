@@ -61,6 +61,7 @@ self.addEventListener('fetch', function(e){
   e.respondWith(
     caches.match(req).then(function(hit){
       var net = fetch(req).then(function(res){
+        if(res.status === 404) return res;   // un dibujo que falta no se queda guardado
         var copy = res.clone();
         caches.open(CACHE).then(function(c){ c.put(req, copy) });
         return res;

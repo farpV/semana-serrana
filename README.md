@@ -26,6 +26,7 @@ Abrir la web en Chrome y elegir «Añadir a pantalla de inicio». Queda como una
 | `manifest.webmanifest` | Nombre, icono y colores al instalarla |
 | `sw.js` | Service worker: funcionamiento sin conexión |
 | `icon-*.png` | Iconos de la app |
+| `img/ejercicios/*.svg` | Un muñeco por ejercicio con sus posiciones. Sale en Entreno si el ejercicio del plan trae `"figura":"<archivo>.svg"` |
 | `img/*.webp` | Paisajes de cabecera, generados con código |
 | `datos-iniciales.json` | Carga inicial de datos (no se sube al repositorio) |
 
