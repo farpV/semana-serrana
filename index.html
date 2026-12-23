@@ -690,6 +690,7 @@ details.item .acts{display:flex; gap:8px; margin-top:8px; align-items:center; fl
     try{
       store.meta.guardado = new Date().toISOString();
       localStorage.setItem(KEY, JSON.stringify(store));
+      programaSync();
     }catch(e){
       storageOk = false;
       toast('Este navegador no deja guardar datos (modo privado o almacenamiento lleno)');
@@ -3071,6 +3072,138 @@ details.item .acts{display:flex; gap:8px; margin-top:8px; align-items:center; fl
     else aMano();
   }
 
+  /* ---------- envío automático a un repositorio privado de GitHub ----------
+     Solo sube lo que devuelve paraClaude(). La clave se guarda aparte de los datos,
+     así que nunca sale en una copia exportada. */
+  var KEY_SYNC = 'semana-serrana.sync', FICHERO_SYNC = 'objetivos.json';
+  var tSync, subiendo = false, otraVez = false;
+  function confSync(){ try{ return JSON.parse(localStorage.getItem(KEY_SYNC)) || null }catch(e){ return null } }
+  function guardaSync(c){
+    try{ if(c) localStorage.setItem(KEY_SYNC, JSON.stringify(c)); else localStorage.removeItem(KEY_SYNC) }catch(e){}
+  }
+  function huellaSync(){ var x = paraClaude(); delete x.generado; return JSON.stringify(x) }
+  function a64(txt){
+    var b = new TextEncoder().encode(txt), s = '';
+    for(var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return btoa(s);
+  }
+  function de64(b64){
+    var s = atob(String(b64).replace(/\s/g, '')), b = new Uint8Array(s.length);
+    for(var i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+    return new TextDecoder().decode(b);
+  }
+  function apiSync(c, ruta, opc){
+    opc = opc || {};
+    opc.cache = 'no-store';
+    opc.headers = {'Authorization':'Bearer ' + c.clave, 'Content-Type':'application/json'};
+    return fetch('https://api.github.com/repos/' + c.repo + ruta, opc);
+  }
+  function falloSync(st){
+    if(st === 401) return 'La clave no vale o ha caducado: crea otra y vuelve a conectar';
+    if(st === 403) return 'La clave no tiene permiso de escritura en Contents';
+    if(st === 404) return 'La clave no llega a ese repositorio';
+    return 'GitHub respondió con el error ' + st;
+  }
+  function leeRemoto(c){   // {sha, datos}; vacío si el archivo aún no existe
+    return apiSync(c, '/contents/' + FICHERO_SYNC + '?t=' + Date.now()).then(function(r){
+      if(r.status === 404) return {};
+      if(!r.ok) throw new Error(falloSync(r.status));
+      return r.json().then(function(j){
+        var x = null; try{ x = JSON.parse(de64(j.content)) }catch(e){}
+        return {sha:j.sha, datos:x};
+      });
+    });
+  }
+  function sube(c, intento){
+    return leeRemoto(c).then(function(rem){
+      // móvil nuevo: recupera lo que había en vez de pisarlo con una lista vacía
+      if(!c.huella && rem.datos && rem.datos.objetivos) combinaObjetivos(rem.datos.objetivos);
+      var huella = huellaSync();
+      var cuerpo = {message:'Objetivos ' + iso(new Date()), content:a64(JSON.stringify(paraClaude(), null, 2))};
+      if(rem.sha) cuerpo.sha = rem.sha;
+      return apiSync(c, '/contents/' + FICHERO_SYNC, {method:'PUT', body:JSON.stringify(cuerpo)}).then(function(r){
+        if(r.status === 409 && !intento) return sube(c, 1);
+        if(!r.ok) throw new Error(falloSync(r.status));
+        return huella;
+      });
+    });
+  }
+  function sincroniza(){
+    clearTimeout(tSync);
+    var c = confSync();
+    if(!c) return Promise.resolve();
+    if(subiendo){ otraVez = true; return Promise.resolve() }
+    if(c.huella === huellaSync() && !c.error) return Promise.resolve();
+    subiendo = true;
+    return sube(c).then(function(huella){
+      return {huella:huella, ultimo:new Date().toISOString(), error:''};
+    }, function(e){
+      return {error: e instanceof TypeError ? 'Sin conexión: se enviará cuando vuelva' : e.message};
+    }).then(function(res){
+      subiendo = false;
+      var ahora = confSync();
+      if(ahora && ahora.clave === c.clave && ahora.repo === c.repo){   // sigue conectado
+        Object.keys(res).forEach(function(k){ ahora[k] = res[k] });
+        guardaSync(ahora);
+        if(res.huella && !c.huella) persist();
+      }
+      pintaSync();
+      if(otraVez){ otraVez = false; return sincroniza() }
+    });
+  }
+  function programaSync(){
+    if(!confSync()) return;
+    clearTimeout(tSync); tSync = setTimeout(sincroniza, 3000);
+  }
+  function pintaSync(){
+    var el = document.getElementById('sync-estado'), c = confSync();
+    if(!el || !c) return;
+    el.textContent = c.error || (c.ultimo ? 'Último envío: ' + new Date(c.ultimo).toLocaleString('es-ES', {dateStyle:'short', timeStyle:'short'}) : 'Enviando…');
+    el.style.color = c.error ? 'var(--crit)' : '';
+  }
+  function cardSync(){
+    var c = confSync(), k = card('Acceso de Claude', c ? 'conectado' : 'sin conectar');
+    var row = document.createElement('div'); row.className = 'btnrow';
+    function boton(txt, fn){
+      var b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.textContent = txt;
+      b.addEventListener('click', fn); row.appendChild(b);
+    }
+    if(c){
+      k.body.innerHTML = '<p class="small muted" style="margin:0">Tus objetivos, condiciones, medidas y entrenos recientes se envían solos a <b>'+esc(c.repo)+'</b> cuando cambian.</p><div class="hint" id="sync-estado" role="status"></div>';
+      boton('Enviar ahora', function(){
+        var x = confSync(); if(!x) return;
+        delete x.ultimo; x.error = ''; x.huella = x.huella ? '-' : ''; guardaSync(x); pintaSync(); sincroniza();
+      });
+      boton('Desconectar', function(){
+        if(!window.confirm('Dejará de enviarse. Lo ya enviado sigue en GitHub. ¿Desconectar?')) return;
+        guardaSync(null); render();
+      });
+      setTimeout(pintaSync, 0);
+    } else {
+      k.body.innerHTML = '<p class="small muted" style="margin:0 0 4px">Envía objetivos, condiciones, medidas y entrenos recientes a un repositorio privado tuyo. No incluye agenda, menú, gastos ni estudio.</p>';
+      var f = document.createElement('form'); f.className = 'newblock';
+      f.innerHTML = '<label class="wide">Repositorio privado<input type="text" name="repo" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="usuario/repositorio" required></label>'+
+        '<label class="wide">Clave de GitHub<input type="password" name="clave" autocomplete="off" placeholder="github_pat_…" required></label>'+
+        '<div class="acciones"><button class="btn primary" type="submit">Conectar</button></div>';
+      f.addEventListener('submit', function(ev){
+        ev.preventDefault();
+        var n = {repo:f.repo.value.trim().replace(/^https:\/\/github\.com\//, '').replace(/\/+$/, ''), clave:f.clave.value.trim()};
+        if(!/^[\w.-]+\/[\w.-]+$/.test(n.repo)){ toast('Escríbelo como usuario/repositorio'); return }
+        apiSync(n, '').then(function(r){
+          if(!r.ok) throw new Error(falloSync(r.status));
+          return r.json();
+        }).then(function(j){
+          if(!j.private) throw new Error('Ese repositorio es público: usa uno privado');
+          guardaSync(n); render(); return sincroniza().then(render);
+        }).catch(function(e){ toast(e instanceof TypeError ? 'Sin conexión con GitHub' : e.message) });
+      });
+      k.body.appendChild(f);
+    }
+    boton('Copiar para Claude', copiaParaClaude);
+    k.body.appendChild(row);
+    return k;
+  }
+
   function viewObjetivos(){
     var s = stack(), l = objetivos();
     var act = ordenaObj(l.filter(function(o){ return o.estado === 'activo' }));
@@ -3114,13 +3247,7 @@ details.item .acts{display:flex; gap:8px; margin-top:8px; align-items:center; fl
     cc.body.appendChild(ta);
     s.appendChild(cc);
 
-    var cl = card('Pasárselos a Claude');
-    cl.body.innerHTML = '<p class="small muted" style="margin:0">Copia tus objetivos, las condiciones, las últimas medidas y los entrenos recientes para pegarlos en el chat. No incluye agenda, gastos ni estudio.</p>';
-    var row = document.createElement('div'); row.className = 'btnrow';
-    var b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Copiar para Claude';
-    b.addEventListener('click', copiaParaClaude);
-    row.appendChild(b); cl.body.appendChild(row);
-    s.appendChild(cl);
+    s.appendChild(cardSync());
     return s;
   }
 
@@ -3131,7 +3258,7 @@ details.item .acts{display:flex; gap:8px; margin-top:8px; align-items:center; fl
     var s = stack();
     var c = card('Tus datos', 'solo en este dispositivo');
     c.body.innerHTML =
-      '<p class="small muted" style="margin:0 0 10px">Todo lo que ves en la app se guarda en el almacenamiento de este navegador. No sale a ningún servidor, así que nadie que abra la dirección web ve tus datos. El precio: si borras los datos del navegador o cambias de móvil, se pierden. Exporta de vez en cuando.</p>';
+      '<p class="small muted" style="margin:0 0 10px">Todo lo que ves en la app se guarda en el almacenamiento de este navegador. No está en ningún servidor, así que nadie que abra la dirección web ve tus datos. La excepción es «Acceso de Claude», en Objetivos: si lo conectas, envía esa parte a tu repositorio privado. El precio: si borras los datos del navegador o cambias de móvil, se pierden. Exporta de vez en cuando.</p>';
     var kv = document.createElement('ul'); kv.className='kv';
     kv.innerHTML =
       '<li><span>Semanas guardadas</span><span class="v">'+countWeeks()+'</span></li>'+
@@ -3682,6 +3809,8 @@ details.item .acts{display:flex; gap:8px; margin-top:8px; align-items:center; fl
 
   loadStore();
   render();
+  sincroniza();
+  window.addEventListener('online', sincroniza);
   if(!storageOk) toast('Este navegador no deja guardar datos: lo que toques no se conservará');
 
   if('serviceWorker' in navigator){

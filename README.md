@@ -6,7 +6,7 @@ App personal de organización semanal: agenda, entreno con registro de series y 
 
 Es una web estática: un solo `index.html` con su CSS y su JavaScript, sin servidor ni base de datos.
 
-**Los datos se guardan en el navegador del dispositivo** (`localStorage`), no en internet. Cualquiera que abra la dirección web ve la app vacía: no hay nada suyo que consultar. A cambio, los datos no se sincronizan entre móvil y portátil y desaparecen si se borran los datos del navegador.
+**Los datos se guardan en el navegador del dispositivo** (`localStorage`), no en internet, salvo lo que se envíe con «Acceso de Claude» (más abajo). Cualquiera que abra la dirección web ve la app vacía: no hay nada suyo que consultar. A cambio, los datos no se sincronizan entre móvil y portátil y desaparecen si se borran los datos del navegador.
 
 Para moverlos de un dispositivo a otro está el botón de datos (arriba a la derecha):
 
@@ -47,6 +47,12 @@ Abrir la web en Chrome y elegir «Añadir a pantalla de inicio». Queda como una
 `campo` solo acompaña a `medida`; `inicio`, a `manual` y `medida`; `hito` no lleva `meta`. Al combinar copias, cada objetivo se empareja por `id`, gana el `mod` más reciente y los registros se unen por fecha.
 
 «Copiar para Claude» genera el mismo formato con `"tipo":"para-claude"`: objetivos, últimas 12 mediciones y entrenos desde hace tres semanas hasta la próxima, más `progreso` con el valor actual y el avance (de 0 a 1) de cada objetivo. No lleva agenda, menú, gastos, estudio ni banda.
+
+### Envío automático
+
+En Objetivos › «Acceso de Claude» se conecta un repositorio **privado** con una clave de GitHub (fine-grained, solo ese repositorio, permiso Contents de lectura y escritura). Desde entonces la app escribe ahí `objetivos.json`, con el contenido de «Copiar para Claude», tres segundos después de cada cambio y al abrirse. Va en un solo sentido, de la app a GitHub, y está pensado para conectar un único dispositivo.
+
+La clave se guarda en `localStorage` bajo `semana-serrana.sync`, separada de los datos: no sale en las copias exportadas. La app rechaza los repositorios públicos.
 
 ## Publicación
 
