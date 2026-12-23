@@ -33,6 +33,21 @@ Abrir la web en Chrome y elegir «Añadir a pantalla de inicio». Queda como una
 
 `datos-iniciales.json` y cualquier `.json` exportado quedan fuera del repositorio mediante `.gitignore`. El repositorio no debe contener agendas, menús ni registros: solo el código.
 
+## Objetivos en el .json
+
+```
+"objetivos":{"condiciones":"","condicionesMod":"<ISO>","lista":[{
+  "id":"","titulo":"","area":"entreno|cuerpo|alimentacion|estudio|banda|habito",
+  "mide":"manual|medida|sesiones|hito","campo":"peso|grasa|cintura…",
+  "inicio":50,"meta":80,"unidad":"kg","fecha":"AAAA-MM-DD","nota":"","principal":true,
+  "estado":"activo|pausado|conseguido","creado":"AAAA-MM-DD","mod":"<ISO>",
+  "registros":[{"fecha":"AAAA-MM-DD","valor":65}]}]}
+```
+
+`campo` solo acompaña a `medida`; `inicio`, a `manual` y `medida`; `hito` no lleva `meta`. Al combinar copias, cada objetivo se empareja por `id`, gana el `mod` más reciente y los registros se unen por fecha.
+
+«Copiar para Claude» genera el mismo formato con `"tipo":"para-claude"`: objetivos, últimas 12 mediciones y entrenos desde hace tres semanas hasta la próxima, más `progreso` con el valor actual y el avance (de 0 a 1) de cada objetivo. No lleva agenda, menú, gastos, estudio ni banda.
+
 ## Publicación
 
 GitHub Pages sirve la carpeta tal cual, sin compilar nada. Rama `main`, carpeta raíz.
@@ -48,6 +63,7 @@ El botón «+» abre el **apunte rápido**: se escribe en lenguaje normal («den
 - **Hoy**: los bloques del día, con el que está en curso resaltado, las comidas y el entreno.
 - **Agenda**: la semana por días, reparto de horas y edición manual de bloques.
 - **Entreno**: plan de la semana con registro de series, medidas antropométricas con su evolución, y resumen mensual de entrenamientos y medidas.
+- **Objetivos**: metas con fecha y avance, y condiciones para los entrenos. Un objetivo se mide con un número apuntado a mano, con una medida corporal, con los entrenos hechos por semana o como conseguido/no conseguido.
 - **Comida**: menú de cinco comidas y lista de la compra, a la que se pueden añadir productos a mano.
 - **Banda**: ensayos de la semana y repertorio, con comentarios por marcha.
 - **Estudio**: podcasts recomendados de la semana y biblioteca, con comentarios en cada uno.
